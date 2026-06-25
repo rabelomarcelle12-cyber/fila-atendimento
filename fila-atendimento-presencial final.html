@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fila de Atendimento Presencial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink: #16201A;
+    --panel: #1F2B23;
+    --panel-raised: #283A30;
+    --green: #4CDB7C;
+    --green-dim: #2F8C53;
+    --amber: #F2B33D;
+    --text: #ECF3EE;
+    --text-dim: #9FB3A6;
+    --line: #34453A;
+    --danger: #E2664A;
+    --radius: 10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--text);
+    font-family:'Work Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'Space Mono', monospace;}
+  .wrap{
+    max-width:720px;
+    margin:0 auto;
+    padding:28px 18px 60px;
+  }
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:22px;
+    gap:12px;
+  }
+  header h1{
+    font-size:1.3rem;
+    font-weight:700;
+    margin:0 0 4px;
+    letter-spacing:.2px;
+  }
+  header p{
+    margin:0;
+    color:var(--text-dim);
+    font-size:.85rem;
+  }
+  .gear-btn{
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--text-dim);
+    width:38px;height:38px;
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+    flex-shrink:0;
+    transition:border-color .15s, color .15s;
+  }
+  .gear-btn:hover{border-color:var(--green-dim); color:var(--green);}
+
+  /* HERO BOARD */
+  .board{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:22px 22px 24px;
+    margin-bottom:22px;
+    position:relative;
+    overflow:hidden;
+  }
+  .board::before{
+    content:"";
+    position:absolute; left:0; right:0; top:50%;
+    height:1px; background:rgba(0,0,0,.35);
+  }
+  .board-label{
+    font-size:.7rem;
+    letter-spacing:1.5px;
+    color:var(--amber);
+    text-transform:uppercase;
+    margin-bottom:10px;
+    font-weight:700;
+  }
+  .board-name{
+    font-size:1.9rem;
+    line-height:1.15;
+    font-weight:700;
+    min-height:2.4rem;
+    transition:opacity .25s, transform .25s;
+  }
+  .board-name.flip-out{ opacity:0; transform:translateY(-10px); }
+  .board-name.flip-in{ opacity:0; transform:translateY(10px); }
+  .board-sub{
+    margin-top:10px;
+    color:var(--text-dim);
+    font-size:.8rem;
+  }
+  .board-empty{ color:var(--text-dim); font-style:italic; font-size:1.1rem; font-weight:400;}
+
+  .btn{
+    border:none;
+    border-radius:8px;
+    padding:12px 18px;
+    font-family:'Work Sans', sans-serif;
+    font-weight:600;
+    font-size:.92rem;
+    cursor:pointer;
+    transition:filter .15s, transform .1s;
+  }
+  .btn:active{ transform:scale(.98); }
+  .btn-primary{ background:var(--green); color:#0E1611; }
+  .btn-primary:hover{ filter:brightness(1.08); }
+  .btn-ghost{ background:transparent; color:var(--text-dim); border:1px solid var(--line);}
+  .btn-ghost:hover{ color:var(--text); border-color:var(--text-dim);}
+  .btn-danger{ background:var(--danger); color:#fff; }
+  .btn-danger:hover{ filter:brightness(1.1); }
+  .board-actions{ display:flex; gap:10px; margin-top:16px; }
+  .board-actions .btn{ flex:1; }
+  .btn-reject{ background:transparent; color:var(--danger); border:1px solid var(--danger); }
+  .btn-reject:hover{ background:rgba(226,102,74,.1); }
+
+  /* TABS */
+  .tabs{
+    display:flex;
+    gap:6px;
+    margin-bottom:14px;
+  }
+  .tab{
+    font-family:'Space Mono', monospace;
+    font-size:.78rem;
+    letter-spacing:.5px;
+    text-transform:uppercase;
+    padding:9px 16px 8px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-bottom:none;
+    border-radius:8px 8px 0 0;
+    color:var(--text-dim);
+    cursor:pointer;
+    position:relative;
+    top:1px;
+  }
+  .tab.active{
+    color:var(--green);
+    background:var(--panel-raised);
+    border-color:var(--line);
+  }
+  .panel{
+    background:var(--panel-raised);
+    border:1px solid var(--line);
+    border-radius:0 8px 8px 8px;
+    padding:6px 0;
+  }
+
+  /* QUEUE LIST */
+  .ticket{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:13px 18px;
+    border-bottom:1px dashed var(--line);
+  }
+  .ticket:last-child{ border-bottom:none; }
+  .ticket.current{ background:rgba(76,219,124,.08); }
+  .ticket-num{
+    font-family:'Space Mono', monospace;
+    font-size:.85rem;
+    color:var(--text-dim);
+    width:34px;
+    flex-shrink:0;
+  }
+  .ticket.current .ticket-num{ color:var(--green); font-weight:700; }
+  .ticket-name{ flex:1; font-size:.95rem; }
+  .ticket-tag{
+    font-size:.65rem;
+    text-transform:uppercase;
+    letter-spacing:.5px;
+    color:var(--amber);
+    border:1px solid var(--amber);
+    border-radius:20px;
+    padding:2px 8px;
+    flex-shrink:0;
+  }
+
+  /* HISTORY TABLE */
+  .hist-summary{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    padding:14px 18px;
+    border-bottom:1px solid var(--line);
+  }
+  .chip{
+    font-size:.72rem;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:4px 10px;
+    color:var(--text-dim);
+  }
+  .chip b{ color:var(--text); font-family:'Space Mono', monospace; }
+  .hist-row{
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    padding:12px 18px;
+    border-bottom:1px solid var(--line);
+    font-size:.88rem;
+  }
+  .hist-row:last-child{ border-bottom:none; }
+  .hist-date{ font-family:'Space Mono', monospace; color:var(--text-dim); font-size:.8rem; white-space:nowrap; }
+  .empty-state{
+    padding:38px 20px;
+    text-align:center;
+    color:var(--text-dim);
+    font-size:.88rem;
+  }
+
+  /* MODAL */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(8,12,9,.72);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:18px;
+    z-index:50;
+  }
+  .overlay.show{ display:flex; }
+  .modal{
+    background:var(--panel-raised);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:22px;
+    max-width:380px;
+    width:100%;
+  }
+  .modal h3{ margin:0 0 4px; font-size:1.05rem; }
+  .modal p.hint{ margin:0 0 16px; color:var(--text-dim); font-size:.82rem; }
+  .modal input{
+    width:100%;
+    background:var(--ink);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:11px 12px;
+    border-radius:8px;
+    font-size:.95rem;
+    margin-bottom:10px;
+    font-family:'Work Sans', sans-serif;
+  }
+  .modal input:focus{ outline:none; border-color:var(--green-dim); }
+  .modal-actions{ display:flex; gap:8px; margin-top:6px; }
+  .modal-actions .btn{ flex:1; }
+  .error-msg{ color:var(--danger); font-size:.8rem; margin:-2px 0 10px; min-height:1em; }
+  .modal hr{ border:none; border-top:1px solid var(--line); margin:18px 0; }
+  .modal-section-title{ font-size:.72rem; text-transform:uppercase; letter-spacing:.5px; color:var(--text-dim); margin-bottom:8px; }
+  .manage-list{ max-height:160px; overflow-y:auto; margin-bottom:12px; }
+  .manage-row{ display:flex; justify-content:space-between; align-items:center; padding:6px 0; font-size:.85rem; border-bottom:1px solid var(--line); }
+  .manage-row button{ background:none; border:none; color:var(--danger); cursor:pointer; font-size:.78rem; }
+
+  /* REJECT MODAL */
+  .reject-icon{
+    font-size:2rem;
+    text-align:center;
+    margin-bottom:10px;
+  }
+  .reject-name{
+    font-weight:700;
+    color:var(--text);
+  }
+
+  .toast{
+    position:fixed;
+    bottom:22px; left:50%;
+    transform:translateX(-50%);
+    background:var(--green);
+    color:#0E1611;
+    padding:12px 20px;
+    border-radius:8px;
+    font-weight:600;
+    font-size:.88rem;
+    box-shadow:0 6px 20px rgba(0,0,0,.35);
+    opacity:0;
+    transition:opacity .25s, transform .25s;
+    pointer-events:none;
+    z-index:60;
+    max-width:90%;
+    text-align:center;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(-4px); }
+  .toast.danger{
+    background:var(--danger);
+    color:#fff;
+  }
+  .loading{ padding:40px; text-align:center; color:var(--text-dim); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Fila de Atendimento Presencial</h1>
+      <p>Quem está no topo é quem atende o licenciado na portaria.</p>
+    </div>
+    <button class="gear-btn" id="gearBtn" title="Gerenciar">⚙</button>
+  </header>
+
+  <div class="board" id="board">
+    <div class="board-label">Próximo a atender</div>
+    <div class="board-name mono" id="boardName">carregando…</div>
+    <div class="board-sub" id="boardSub"></div>
+    <div class="board-actions">
+      <button class="btn btn-primary" id="markBtn">✔ Marcar atendimento</button>
+      <button class="btn btn-reject" id="rejectBtn">✖ Rejeitar</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="fila">Fila</div>
+    <div class="tab" data-tab="historico">Histórico</div>
+  </div>
+
+  <div class="panel" id="panelFila"></div>
+  <div class="panel" id="panelHistorico" style="display:none;"></div>
+</div>
+
+<!-- PASSWORD MODAL (mark attendance) -->
+<div class="overlay" id="pwOverlay">
+  <div class="modal">
+    <h3>Confirmar atendimento</h3>
+    <p class="hint">Digite a senha para marcar que essa pessoa foi atender.</p>
+    <input type="password" id="pwInput" placeholder="Senha" autocomplete="off">
+    <div class="error-msg" id="pwError"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="pwCancel">Cancelar</button>
+      <button class="btn btn-primary" id="pwConfirm">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- REJECT MODAL -->
+<div class="overlay" id="rejectOverlay">
+  <div class="modal">
+    <div class="reject-icon">🚫</div>
+    <h3>Rejeitar atendimento</h3>
+    <p class="hint">
+      O atendente se recusou a ir. <span class="reject-name" id="rejectPersonName"></span> volta para o <strong>final da fila</strong> sem ser contabilizado no histórico.
+    </p>
+    <p class="hint">Digite a senha para confirmar a recusa.</p>
+    <input type="password" id="rejectPwInput" placeholder="Senha" autocomplete="off">
+    <div class="error-msg" id="rejectPwError"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="rejectCancel">Cancelar</button>
+      <button class="btn btn-danger" id="rejectConfirm">Confirmar rejeição</button>
+    </div>
+  </div>
+</div>
+
+<!-- MANAGE MODAL -->
+<div class="overlay" id="mgOverlay">
+  <div class="modal" style="max-width:420px;">
+    <h3>Gerenciar fila</h3>
+    <p class="hint">Ações administrativas — pedem a senha atual.</p>
+
+    <div id="mgGate">
+      <input type="password" id="mgPwInput" placeholder="Senha" autocomplete="off">
+      <div class="error-msg" id="mgPwError"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="mgCancel">Cancelar</button>
+        <button class="btn btn-primary" id="mgUnlock">Entrar</button>
+      </div>
+    </div>
+
+    <div id="mgContent" style="display:none;">
+      <div class="modal-section-title">Adicionar colaborador (vai para o final da fila)</div>
+      <input type="text" id="newName" placeholder="Nome completo">
+      <button class="btn btn-primary" id="addNameBtn" style="margin-bottom:14px;">Adicionar</button>
+
+      <hr>
+      <div class="modal-section-title">Remover colaborador da fila</div>
+      <div class="manage-list" id="removeList"></div>
+
+      <hr>
+      <div class="modal-section-title">Trocar senha</div>
+      <input type="password" id="newPw1" placeholder="Nova senha">
+      <input type="password" id="newPw2" placeholder="Confirmar nova senha">
+      <div class="error-msg" id="newPwError"></div>
+      <button class="btn btn-primary" id="changePwBtn">Salvar nova senha</button>
+
+      <div class="modal-actions" style="margin-top:18px;">
+        <button class="btn btn-ghost" id="mgClose" style="flex:1;">Fechar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const QUEUE_KEY    = 'fila_atendimento:queue';
+const HISTORY_KEY  = 'fila_atendimento:history';
+const PASSWORD_KEY = 'fila_atendimento:password';
+
+const INITIAL_QUEUE = [
+  "Matheus Souza","Otávio Pedrosa","Shayanne Resende","Thais Gomes","Thaynara Ferreira",
+  "Lorrayne Correia","Amanda Peçanha","Ana Julia Ferreira","Evellyn Silva","Gabriel Soares",
+  "João Gabriel Santos Alves","Kamilla Mendonça","Alice Gabriela Rosa","Lais Alves",
+  "Matheus Urias","Nathalia Menezes","Nicole Lima","Vitória Gonçalves Bernardes","Karine Ferreira",
+  "Lais Silva","Luiz Felipe Fernandes","Marcelle Rabelo","Você","Maria Eduarda Delfis",
+  "Maria Eduarda Souza","Maria Julia Fernandes","Ana Luiza Maximiano","Ana Luiza Santos",
+  "Anna Clara Ferreira","Ellian Oliveira Santiago","Emanuela Vitória Matias da Silva",
+  "Guilherme Lopes","Hebert Batista Junior","Iachiley Bruna Oliveira Barbosa",
+  "João Lucas Sartin","Jordana Cristiny Silva Arana","Juan Mota"
+];
+
+/* ── Storage helpers (localStorage) ── */
+function loadData(){
+  try { return JSON.parse(localStorage.getItem(QUEUE_KEY)) || null; } catch(e){ return null; }
+}
+function saveQueue(){
+  localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+}
+function saveHistory(){
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+}
+function savePassword(){
+  localStorage.setItem(PASSWORD_KEY, password);
+}
+
+let queue    = JSON.parse(localStorage.getItem(QUEUE_KEY))   || INITIAL_QUEUE.slice();
+let history  = JSON.parse(localStorage.getItem(HISTORY_KEY)) || [];
+let password = localStorage.getItem(PASSWORD_KEY)            || '1234';
+let mgUnlocked = false;
+
+/* ── Utilities ── */
+function fmtDate(d){
+  return d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function showToast(msg, danger){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.toggle('danger', !!danger);
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+/* ── Render ── */
+function renderBoard(){
+  const nameEl = document.getElementById('boardName');
+  const subEl  = document.getElementById('boardSub');
+  const markBtn   = document.getElementById('markBtn');
+  const rejectBtn = document.getElementById('rejectBtn');
+  if(queue.length === 0){
+    nameEl.innerHTML = '<span class="board-empty">Fila vazia</span>';
+    subEl.textContent = 'Adicione colaboradores em "Gerenciar".';
+    markBtn.disabled   = true;
+    rejectBtn.disabled = true;
+  } else {
+    nameEl.textContent = queue[0];
+    subEl.textContent  = `${queue.length} pessoa(s) na fila`;
+    markBtn.disabled   = false;
+    rejectBtn.disabled = false;
+  }
+}
+
+function renderFila(){
+  const panel = document.getElementById('panelFila');
+  if(queue.length === 0){
+    panel.innerHTML = '<div class="empty-state">Nenhum colaborador na fila ainda.</div>';
+    return;
+  }
+  panel.innerHTML = queue.map((name, i) => `
+    <div class="ticket ${i===0 ? 'current' : ''}">
+      <div class="ticket-num mono">#${String(i+1).padStart(2,'0')}</div>
+      <div class="ticket-name">${escapeHtml(name)}</div>
+      ${i===0 ? '<div class="ticket-tag">chamando</div>' : ''}
+    </div>
+  `).join('');
+}
+
+function renderHistorico(){
+  const panel = document.getElementById('panelHistorico');
+  if(history.length === 0){
+    panel.innerHTML = '<div class="empty-state">Ainda não tem ninguém marcado no histórico.</div>';
+    return;
+  }
+  const counts = {};
+  history.forEach(h => { counts[h.name] = (counts[h.name]||0)+1; });
+  const chips = Object.entries(counts)
+    .sort((a,b) => b[1]-a[1])
+    .map(([name,c]) => `<div class="chip">${escapeHtml(name)} <b>×${c}</b></div>`)
+    .join('');
+  const rows = history.map(h => `
+    <div class="hist-row">
+      <div>${escapeHtml(h.name)}</div>
+      <div class="hist-date">${escapeHtml(h.date)}</div>
+    </div>
+  `).join('');
+  panel.innerHTML = `<div class="hist-summary">${chips}</div>${rows}`;
+}
+
+function renderAll(){
+  renderBoard(); renderFila(); renderHistorico();
+}
+
+/* ── TABS ── */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const which = tab.dataset.tab;
+    document.getElementById('panelFila').style.display      = which === 'fila'      ? 'block' : 'none';
+    document.getElementById('panelHistorico').style.display = which === 'historico' ? 'block' : 'none';
+  });
+});
+
+/* ── MARK ATTENDANCE ── */
+const pwOverlay = document.getElementById('pwOverlay');
+
+document.getElementById('markBtn').addEventListener('click', () => {
+  if(queue.length === 0) return;
+  document.getElementById('pwInput').value = '';
+  document.getElementById('pwError').textContent = '';
+  pwOverlay.classList.add('show');
+  setTimeout(() => document.getElementById('pwInput').focus(), 50);
+});
+document.getElementById('pwCancel').addEventListener('click', () => pwOverlay.classList.remove('show'));
+document.getElementById('pwInput').addEventListener('keydown', e => { if(e.key === 'Enter') confirmMark(); });
+document.getElementById('pwConfirm').addEventListener('click', confirmMark);
+
+async function confirmMark(){
+  const val = document.getElementById('pwInput').value;
+  if(val !== password){
+    document.getElementById('pwError').textContent = 'Senha incorreta.';
+    return;
+  }
+  pwOverlay.classList.remove('show');
+
+  const nameEl = document.getElementById('boardName');
+  nameEl.classList.add('flip-out');
+  await new Promise(r => setTimeout(r, 180));
+
+  const person = queue.shift();
+  queue.push(person);
+  history.unshift({ name: person, date: fmtDate(new Date()) });
+
+  saveQueue();
+  saveHistory();
+
+  renderAll();
+
+  nameEl.classList.remove('flip-out');
+  nameEl.classList.add('flip-in');
+  setTimeout(() => nameEl.classList.remove('flip-in'), 20);
+
+  showToast(`✔ Marcado: ${person} foi atender agora.`);
+}
+
+/* ── REJECT ── */
+const rejectOverlay = document.getElementById('rejectOverlay');
+
+document.getElementById('rejectBtn').addEventListener('click', () => {
+  if(queue.length === 0) return;
+  document.getElementById('rejectPwInput').value = '';
+  document.getElementById('rejectPwError').textContent = '';
+  document.getElementById('rejectPersonName').textContent = queue[0];
+  rejectOverlay.classList.add('show');
+  setTimeout(() => document.getElementById('rejectPwInput').focus(), 50);
+});
+document.getElementById('rejectCancel').addEventListener('click', () => rejectOverlay.classList.remove('show'));
+document.getElementById('rejectPwInput').addEventListener('keydown', e => { if(e.key === 'Enter') confirmReject(); });
+document.getElementById('rejectConfirm').addEventListener('click', confirmReject);
+
+async function confirmReject(){
+  const val = document.getElementById('rejectPwInput').value;
+  if(val !== password){
+    document.getElementById('rejectPwError').textContent = 'Senha incorreta.';
+    return;
+  }
+  rejectOverlay.classList.remove('show');
+
+  const nameEl = document.getElementById('boardName');
+  nameEl.classList.add('flip-out');
+  await new Promise(r => setTimeout(r, 180));
+
+  // Move to end of queue WITHOUT adding to history
+  const person = queue.shift();
+  queue.push(person);
+
+  saveQueue();
+
+  renderAll();
+
+  nameEl.classList.remove('flip-out');
+  nameEl.classList.add('flip-in');
+  setTimeout(() => nameEl.classList.remove('flip-in'), 20);
+
+  showToast(`✖ ${person} rejeitou — voltou para o final da fila.`, true);
+}
+
+/* ── MANAGE MODAL ── */
+const mgOverlay = document.getElementById('mgOverlay');
+
+document.getElementById('gearBtn').addEventListener('click', () => {
+  mgUnlocked = false;
+  document.getElementById('mgGate').style.display    = 'block';
+  document.getElementById('mgContent').style.display = 'none';
+  document.getElementById('mgPwInput').value  = '';
+  document.getElementById('mgPwError').textContent = '';
+  mgOverlay.classList.add('show');
+});
+document.getElementById('mgCancel').addEventListener('click', () => mgOverlay.classList.remove('show'));
+document.getElementById('mgClose').addEventListener('click',  () => mgOverlay.classList.remove('show'));
+document.getElementById('mgPwInput').addEventListener('keydown', e => { if(e.key === 'Enter') unlockManage(); });
+document.getElementById('mgUnlock').addEventListener('click', unlockManage);
+
+function unlockManage(){
+  const val = document.getElementById('mgPwInput').value;
+  if(val !== password){
+    document.getElementById('mgPwError').textContent = 'Senha incorreta.';
+    return;
+  }
+  mgUnlocked = true;
+  document.getElementById('mgGate').style.display    = 'none';
+  document.getElementById('mgContent').style.display = 'block';
+  renderRemoveList();
+}
+
+function renderRemoveList(){
+  const el = document.getElementById('removeList');
+  if(queue.length === 0){
+    el.innerHTML = '<div class="manage-row">Fila vazia.</div>';
+    return;
+  }
+  el.innerHTML = queue.map((name, i) => `
+    <div class="manage-row">
+      <span>${escapeHtml(name)}</span>
+      <button data-idx="${i}">remover</button>
+    </div>
+  `).join('');
+  el.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx     = parseInt(btn.dataset.idx, 10);
+      const removed = queue[idx];
+      if(!confirm(`Remover "${removed}" da fila?`)) return;
+      queue.splice(idx, 1);
+      saveQueue();
+      renderBoard(); renderFila(); renderRemoveList();
+      showToast(`${removed} removido(a) da fila.`);
+    });
+  });
+}
+
+document.getElementById('addNameBtn').addEventListener('click', () => {
+  const input = document.getElementById('newName');
+  const name  = input.value.trim();
+  if(!name) return;
+  queue.push(name);
+  saveQueue();
+  input.value = '';
+  renderBoard(); renderFila(); renderRemoveList();
+  showToast(`${name} adicionado(a) ao final da fila.`);
+});
+
+document.getElementById('changePwBtn').addEventListener('click', () => {
+  const p1    = document.getElementById('newPw1').value;
+  const p2    = document.getElementById('newPw2').value;
+  const errEl = document.getElementById('newPwError');
+  if(!p1 || p1.length < 3){ errEl.textContent = 'Use ao menos 3 caracteres.'; return; }
+  if(p1 !== p2)            { errEl.textContent = 'As senhas não coincidem.';   return; }
+  password = p1;
+  savePassword();
+  errEl.textContent = '';
+  document.getElementById('newPw1').value = '';
+  document.getElementById('newPw2').value = '';
+  showToast('Senha atualizada.');
+});
+
+/* ── INIT ── */
+renderAll();
+</script>
+</body>
+</html>
